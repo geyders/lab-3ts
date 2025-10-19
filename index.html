@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Бібліотека - Лабораторна робота №3</title>
+    <link href="./libs/bootstrap.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+      .alert-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        min-width: 300px;
+      }
+      .card {
+        transition: transform 0.2s;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container-fluid py-4">
+      <!-- Сповіщення -->
+      <div id="alertContainer" class="alert-container"></div>
+
+      <!-- Header -->
+      <header class="text-center mb-5">
+        <h1 class="display-4">📚 Система управління бібліотекою</h1>
+        <p class="lead">Лабораторна робота №3 - TypeScript та Bootstrap</p>
+      </header>
+
+      <!-- Books Section -->
+      <section class="mb-5">
+        <div class="row mb-4">
+          <div class="col">
+            <h2 class="h3">📖 Книги</h2>
+          </div>
+          <div class="col-md-6">
+            <input
+              type="text"
+              class="form-control"
+              id="searchBooks"
+              placeholder="🔍 Пошук книг за назвою або автором..."
+              oninput="searchBooks(this.value)"
+            />
+          </div>
+        </div>
+
+        <!-- Add Book Form -->
+        <div class="card mb-4">
+          <div class="card-header">
+            <h3 class="h5 mb-0">Додати нову книгу</h3>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label for="bookTitle" class="form-label">Назва книги *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="bookTitle"
+                  required
+                />
+              </div>
+              <div class="col-md-4">
+                <label for="bookAuthor" class="form-label">Автор *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="bookAuthor"
+                  required
+                />
+              </div>
+              <div class="col-md-3">
+                <label for="bookYear" class="form-label">Рік видання *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="bookYear"
+                  placeholder="YYYY"
+                  required
+                />
+              </div>
+              <div class="col-md-1 d-flex align-items-end">
+                <button class="btn btn-primary w-100" onclick="addBook()">
+                  Додати
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Books List -->
+        <div class="row" id="bookList"></div>
+
+        <!-- Books Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <button
+            class="btn btn-outline-primary"
+            onclick="changeBookPage(-1)"
+            id="prevBooksPage"
+          >
+            ← Попередня
+          </button>
+          <span id="bookPageInfo" class="text-muted">Сторінка 1 з 1</span>
+          <button
+            class="btn btn-outline-primary"
+            onclick="changeBookPage(1)"
+            id="nextBooksPage"
+          >
+            Наступна →
+          </button>
+        </div>
+      </section>
+
+      <!-- Users Section -->
+      <section class="mb-5">
+        <h2 class="h3 mb-4">👥 Користувачі</h2>
+
+        <!-- Add User Form -->
+        <div class="card mb-4">
+          <div class="card-header">
+            <h3 class="h5 mb-0">Додати нового користувача</h3>
+          </div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label for="userId" class="form-label">ID користувача *</label>
+                <input type="text" class="form-control" id="userId" required />
+              </div>
+              <div class="col-md-3">
+                <label for="userName" class="form-label">Ім'я *</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  id="userName"
+                  required
+                />
+              </div>
+              <div class="col-md-4">
+                <label for="userEmail" class="form-label">Email *</label>
+                <input
+                  type="email"
+                  class="form-control"
+                  id="userEmail"
+                  required
+                />
+              </div>
+              <div class="col-md-2 d-flex align-items-end">
+                <button class="btn btn-success w-100" onclick="addUser()">
+                  Додати
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Users List -->
+        <div class="row" id="userList"></div>
+
+        <!-- Users Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <button
+            class="btn btn-outline-success"
+            onclick="changeUserPage(-1)"
+            id="prevUsersPage"
+          >
+            ← Попередня
+          </button>
+          <span id="userPageInfo" class="text-muted">Сторінка 1 з 1</span>
+          <button
+            class="btn btn-outline-success"
+            onclick="changeUserPage(1)"
+            id="nextUsersPage"
+          >
+            Наступна →
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Borrow Modal -->
+    <div class="modal fade" id="borrowModal" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">Позичити книгу</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <p>Виберіть користувача для позичення книги:</p>
+            <select class="form-select" id="borrowUserSelect">
+              <option value="">Виберіть користувача</option>
+            </select>
+          </div>
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-bs-dismiss="modal"
+            >
+              Скасувати
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              onclick="confirmBorrow()"
+            >
+              Позичити
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Глобальні змінні
+      let books = JSON.parse(localStorage.getItem('library_books')) || [];
+      let users = JSON.parse(localStorage.getItem('library_users')) || [];
+      let currentBookPage = 1;
+      let currentUserPage = 1;
+      const itemsPerPage = 5;
+      let currentBorrowBookId = null;
+
+      // Валідація
+      function validateRequired(value, fieldName) {
+        return !value || value.trim() === ''
+          ? [`${fieldName} є обов'язковим полем`]
+          : [];
+      }
+
+      function validateNumericId(value) {
+        return !/^\d+$/.test(value) ? ['ID повинен містити тільки цифри'] : [];
+      }
+
+      function validateYear(value) {
+        const year = parseInt(value);
+        const currentYear = new Date().getFullYear();
+        const errors = [];
+
+        if (!/^\d{4}$/.test(value)) {
+          errors.push('Рік повинен бути у форматі YYYY');
+        } else if (year < 1000 || year > currentYear) {
+          errors.push(`Рік повинен бути від 1000 до ${currentYear}`);
+        }
+        return errors;
+      }
+
+      function validateEmail(value) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return !emailRegex.test(value) ? ['Введіть коректний email'] : [];
+      }
+
+      // Книги
+      function addBook() {
+        const title = document.getElementById('bookTitle').value;
+        const author = document.getElementById('bookAuthor').value;
+        const year = document.getElementById('bookYear').value;
+
+        const errors = [
+          ...validateRequired(title, 'Назва книги'),
+          ...validateRequired(author, 'Автор'),
+          ...validateYear(year),
+        ];
+
+        if (errors.length > 0) {
+          showAlert(errors.join('<br>'), 'danger');
+          return;
+        }
+
+        const book = {
+          id: 'book_' + Date.now(),
+          title: title,
+          author: author,
+          year: parseInt(year),
+          isAvailable: true,
+          borrowedBy: null,
+        };
+
+        books.push(book);
+        saveToStorage();
+        renderBooks();
+        clearBookForm();
+        showAlert('Книгу успішно додано!', 'success');
+      }
+
+      function deleteBook(bookId) {
+        if (confirm('Ви впевнені, що хочете видалити цю книгу?')) {
+          books = books.filter((book) => book.id !== bookId);
+          saveToStorage();
+          renderBooks();
+          showAlert('Книгу видалено!', 'info');
+        }
+      }
+
+      // Користувачі
+      function addUser() {
+        const id = document.getElementById('userId').value;
+        const name = document.getElementById('userName').value;
+        const email = document.getElementById('userEmail').value;
+
+        const errors = [
+          ...validateRequired(id, 'ID'),
+          ...validateNumericId(id),
+          ...validateRequired(name, "Ім'я"),
+          ...validateRequired(email, 'Email'),
+          ...validateEmail(email),
+        ];
+
+        if (errors.length > 0) {
+          showAlert(errors.join('<br>'), 'danger');
+          return;
+        }
+
+        // Перевірка чи ID вже існує
+        if (users.find((user) => user.id === id)) {
+          showAlert('Користувач з таким ID вже існує', 'danger');
+          return;
+        }
+
+        const user = {
+          id: id,
+          name: name,
+          email: email,
+          borrowedBooks: [],
+        };
+
+        users.push(user);
+        saveToStorage();
+        renderUsers();
+        clearUserForm();
+        showAlert('Користувача успішно додано!', 'success');
+      }
+
+      function deleteUser(userId) {
+        if (confirm('Ви впевнені, що хочете видалити цього користувача?')) {
+          users = users.filter((user) => user.id !== userId);
+          saveToStorage();
+          renderUsers();
+          showAlert('Користувача видалено!', 'info');
+        }
+      }
+
+      // Позичення/повернення
+      function showBorrowModal(bookId) {
+        currentBorrowBookId = bookId;
+        const userSelect = document.getElementById('borrowUserSelect');
+        userSelect.innerHTML = '<option value="">Виберіть користувача</option>';
+
+        users
+          .filter((user) => user.borrowedBooks.length < 3)
+          .forEach((user) => {
+            const option = document.createElement('option');
+            option.value = user.id;
+            option.textContent = `${user.name} (${user.id}) - ${3 - user.borrowedBooks.length} книг доступно`;
+            userSelect.appendChild(option);
+          });
+
+        const modal = new bootstrap.Modal(
+          document.getElementById('borrowModal')
+        );
+        modal.show();
+      }
+
+      function confirmBorrow() {
+        const userSelect = document.getElementById('borrowUserSelect');
+        const userId = userSelect.value;
+
+        if (!userId) {
+          showAlert('Будь ласка, виберіть користувача', 'warning');
+          return;
+        }
+
+        const book = books.find((b) => b.id === currentBorrowBookId);
+        const user = users.find((u) => u.id === userId);
+
+        if (!book || !user) {
+          showAlert('Помилка: книга або користувач не знайдені', 'danger');
+          return;
+        }
+
+        if (!book.isAvailable) {
+          showAlert('Книга вже позичена', 'danger');
+          return;
+        }
+
+        if (user.borrowedBooks.length >= 3) {
+          showAlert('Користувач не може позичити більше 3 книг', 'danger');
+          return;
+        }
+
+        // Позичити книгу
+        book.isAvailable = false;
+        book.borrowedBy = userId;
+        user.borrowedBooks.push(currentBorrowBookId);
+
+        saveToStorage();
+        renderBooks();
+        renderUsers();
+
+        const modal = bootstrap.Modal.getInstance(
+          document.getElementById('borrowModal')
+        );
+        modal.hide();
+
+        showAlert('Книгу успішно позичено!', 'success');
+      }
+
+      function returnBook(bookId) {
+        const book = books.find((b) => b.id === bookId);
+        if (!book || book.isAvailable) {
+          showAlert('Не вдалося повернути книгу', 'danger');
+          return;
+        }
+
+        const user = users.find((u) => u.id === book.borrowedBy);
+        if (user) {
+          user.borrowedBooks = user.borrowedBooks.filter((id) => id !== bookId);
+        }
+
+        book.isAvailable = true;
+        book.borrowedBy = null;
+
+        saveToStorage();
+        renderBooks();
+        renderUsers();
+        showAlert('Книгу успішно повернено!', 'success');
+      }
+
+      // Пошук
+      function searchBooks(query) {
+        if (query.trim() === '') {
+          renderBooks();
+          return;
+        }
+
+        const filteredBooks = books.filter(
+          (book) =>
+            book.title.toLowerCase().includes(query.toLowerCase()) ||
+            book.author.toLowerCase().includes(query.toLowerCase())
+        );
+        renderBookList(filteredBooks);
+      }
+
+      // Рендер
+      function renderBooks() {
+        renderBookList(books);
+        updateBookPagination(books.length);
+      }
+
+      function renderBookList(bookArray) {
+        const bookList = document.getElementById('bookList');
+        const startIndex = (currentBookPage - 1) * itemsPerPage;
+        const paginatedBooks = bookArray.slice(
+          startIndex,
+          startIndex + itemsPerPage
+        );
+
+        bookList.innerHTML = paginatedBooks
+          .map(
+            (book) => `
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100 ${book.isAvailable ? '' : 'border-warning'}">
+                        <div class="card-body">
+                            <h5 class="card-title">${book.title}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">${book.author}</h6>
+                            <p class="card-text">Рік: ${book.year}</p>
+                            <p class="card-text">
+                                <span class="badge ${book.isAvailable ? 'bg-success' : 'bg-warning'}">
+                                    ${book.isAvailable ? 'Доступна' : 'Позичена'}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="card-footer">
+                            ${
+                              book.isAvailable
+                                ? `<button class="btn btn-primary btn-sm" onclick="showBorrowModal('${book.id}')">Позичити</button>`
+                                : `<button class="btn btn-success btn-sm" onclick="returnBook('${book.id}')">Повернути</button>`
+                            }
+                            <button class="btn btn-danger btn-sm ms-1" onclick="deleteBook('${book.id}')">Видалити</button>
+                        </div>
+                    </div>
+                </div>
+            `
+          )
+          .join('');
+      }
+
+      function renderUsers() {
+        const userList = document.getElementById('userList');
+        const startIndex = (currentUserPage - 1) * itemsPerPage;
+        const paginatedUsers = users.slice(
+          startIndex,
+          startIndex + itemsPerPage
+        );
+
+        userList.innerHTML = paginatedUsers
+          .map(
+            (user) => `
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">${user.name}</h5>
+                            <h6 class="card-subtitle mb-2 text-muted">ID: ${user.id}</h6>
+                            <p class="card-text">Email: ${user.email}</p>
+                            <p class="card-text">
+                                Позичено книг: ${user.borrowedBooks.length}/3
+                                ${user.borrowedBooks.length >= 3 ? '<span class="badge bg-warning ms-1">Ліміт</span>' : ''}
+                            </p>
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-danger btn-sm" onclick="deleteUser('${user.id}')">Видалити</button>
+                        </div>
+                    </div>
+                </div>
+            `
+          )
+          .join('');
+
+        updateUserPagination(users.length);
+      }
+
+      // Пагінація
+      function changeBookPage(direction) {
+        const totalPages = Math.ceil(books.length / itemsPerPage);
+        currentBookPage = Math.max(
+          1,
+          Math.min(currentBookPage + direction, totalPages)
+        );
+        renderBooks();
+      }
+
+      function changeUserPage(direction) {
+        const totalPages = Math.ceil(users.length / itemsPerPage);
+        currentUserPage = Math.max(
+          1,
+          Math.min(currentUserPage + direction, totalPages)
+        );
+        renderUsers();
+      }
+
+      function updateBookPagination(totalItems) {
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        document.getElementById('bookPageInfo').textContent =
+          `Сторінка ${currentBookPage} з ${totalPages}`;
+
+        document.getElementById('prevBooksPage').disabled =
+          currentBookPage === 1;
+        document.getElementById('nextBooksPage').disabled =
+          currentBookPage === totalPages || totalPages === 0;
+      }
+
+      function updateUserPagination(totalItems) {
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        document.getElementById('userPageInfo').textContent =
+          `Сторінка ${currentUserPage} з ${totalPages}`;
+
+        document.getElementById('prevUsersPage').disabled =
+          currentUserPage === 1;
+        document.getElementById('nextUsersPage').disabled =
+          currentUserPage === totalPages || totalPages === 0;
+      }
+
+      // Утиліти
+      function clearBookForm() {
+        document.getElementById('bookTitle').value = '';
+        document.getElementById('bookAuthor').value = '';
+        document.getElementById('bookYear').value = '';
+      }
+
+      function clearUserForm() {
+        document.getElementById('userId').value = '';
+        document.getElementById('userName').value = '';
+        document.getElementById('userEmail').value = '';
+      }
+
+      function showAlert(message, type) {
+        const alertContainer = document.getElementById('alertContainer');
+        const alertId = 'alert_' + Date.now();
+
+        alertContainer.innerHTML = `
+                <div id="${alertId}" class="alert alert-${type} alert-dismissible fade show" role="alert">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+
+        setTimeout(() => {
+          const alert = document.getElementById(alertId);
+          if (alert) alert.remove();
+        }, 5000);
+      }
+
+      function saveToStorage() {
+        localStorage.setItem('library_books', JSON.stringify(books));
+        localStorage.setItem('library_users', JSON.stringify(users));
+      }
+
+      // Ініціалізація
+      function init() {
+        renderBooks();
+        renderUsers();
+        console.log('Бібліотека завантажена!');
+      }
+
+      // Запуск при завантаженні
+      document.addEventListener('DOMContentLoaded', init);
+    </script>
+  </body>
+</html>
